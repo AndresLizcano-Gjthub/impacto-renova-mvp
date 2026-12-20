@@ -1,0 +1,51 @@
+/* Estilos de la v2: recorrido completo + Stellar */
+.navlink{display:inline-flex;align-items:center;gap:7px}
+.badge-count{background:var(--orange);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px}
+.chainbar{display:flex;align-items:center;gap:9px;justify-content:center;flex-wrap:wrap;padding:9px 5%;font-size:12px;line-height:1.5;text-align:center}
+.chainbar.live{background:#e9f5ee;color:#1d5b49}.chainbar.sim{background:#fdf1df;color:#8a5a14}
+.chainbar a{color:inherit;text-decoration:underline;display:inline-flex;align-items:center;gap:3px}
+.chain-dot{width:8px;height:8px;border-radius:50%;background:#8fa59a;flex:none}.live .chain-dot{background:#2da36f;box-shadow:0 0 0 4px #2da36f33}.sim .chain-dot{background:var(--orange)}
+.notice.err{background:#fdeeee;border-color:#f3cfcf;color:#8a2b2b}
+.notice span{flex:1;font-size:13px;line-height:1.5}.notice button{border:0;background:none;color:inherit;display:grid}
+.modal.wide{width:min(100%,680px)}
+.modal h2{margin:6px 0 8px}.modal h4{margin:22px 0 10px;font-size:13px}
+.muted{color:#7d8c84;font-size:12px;line-height:1.6}.pad{padding:14px 0 4px}
+.trans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 12px}
+.trans-grid>div{background:#f5f8f4;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:3px}
+.trans-grid span{font-size:10px;color:#6f8077;letter-spacing:.2px}.trans-grid b{font-size:15px}.trans-grid small{font-size:10px;color:#8fa098}
+.escrow-box{margin-top:12px;padding:12px;border:1px dashed #cfdcd2;border-radius:8px;font-size:12px;display:flex;flex-direction:column;gap:8px;color:#52655a}
+.escrow-box code,.mm-evidence code,.cert code{font-size:10.5px;background:#eef3ee;padding:2px 6px;border-radius:4px;word-break:break-all}
+.escrow-box a{color:var(--green)}.escrow-box i,.tx i{font-style:normal;font-size:9px;background:#fdf1df;color:#8a5a14;border-radius:8px;padding:1px 6px;margin-left:3px}
+.verify-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.verify-row small{font-size:11px}
+.okc{color:#1d7a52;font-weight:600}.badc{color:#a03a3a;font-weight:600}
+.tiny-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:8px 11px}.tiny-btn:disabled{opacity:.45;cursor:not-allowed}
+.tx{font-size:11px;color:var(--green);display:inline-flex;align-items:center;gap:4px;font-family:ui-monospace,Menlo,monospace;text-decoration:none}a.tx:hover{text-decoration:underline}.tx.sim{color:#7d8c84}
+.modal-milestone-x,.milestone.col{padding:12px 0;border-bottom:1px solid #f0f2ee;flex-direction:column;align-items:stretch;gap:8px;display:flex}
+.mm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mm-title{flex:1;min-width:150px;font-size:13px;font-weight:600}.mm-head b{font-size:13px}
+.pill{font-size:10px;font-weight:700;padding:4px 9px;border-radius:12px;white-space:nowrap}
+.st-ok{background:#dcefe4;color:#1d5b49}.st-review{background:#fdf1df;color:#8a5a14}.st-bad{background:#fbe3e3;color:#a03a3a}.st-wait{background:#eef1ee;color:#6b7a72}
+.mm-evidence{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;color:#52655a;line-height:1.5}.mm-evidence.bad{color:#a03a3a}.mm-evidence a{color:var(--green)}
+.don-list{display:flex;flex-direction:column}.don{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #f0f2ee;font-size:12px}.don span{flex:1;min-width:90px}
+.form-err{margin-top:12px;color:#a03a3a;background:#fdeeee;border-radius:6px;padding:10px 12px;font-size:12px}
+.org-picker{max-width:520px;margin-bottom:18px}select.amount-input{background:#fff}
+.review-foot{padding-top:16px;font-size:12.5px;color:#52655a;display:flex;align-items:center;gap:8px}.review-foot span{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.primary-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}.outline-btn:disabled{opacity:.45;cursor:not-allowed}
+.proj-block{padding:18px 0 4px;border-bottom:1px solid var(--line)}.proj-block:last-child{border-bottom:0}.pb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pb-head h4{margin:0;flex:1;font-size:14px}
+.evid-form{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:4px 0 6px}.evid-form.row{flex-direction:row;align-items:center;flex-wrap:wrap}.evid-form.row .amount-input{flex:1;min-width:180px}
+.evid-form .amount-input{max-width:560px}.textarea{min-height:70px;resize:vertical}
+.file-btn{display:inline-flex;align-items:center;gap:7px;border:1px dashed #b8cabd;border-radius:6px;padding:9px 12px;font-size:12px;color:#52655a;cursor:pointer}
+.review-head h3{margin:4px 0 2px}.milestone-info small{display:block;margin-top:2px}
+.ms-row{display:grid;grid-template-columns:1fr 140px auto;gap:8px;margin-bottom:8px}
+.ms-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.ms-actions b{margin-left:auto;font-size:13px}
+.busy{position:fixed;inset:0;background:#10231d99;z-index:50;display:grid;place-items:center}.busy-box{background:#fff;border-radius:10px;padding:20px 26px;display:flex;align-items:center;gap:12px;font-size:14px;box-shadow:0 20px 50px #0004}
+.spin{animation:spin 1s linear infinite;color:var(--green)}@keyframes spin{to{transform:rotate(360deg)}}
+.cert{border:2px solid var(--green);border-radius:10px;padding:26px;display:flex;flex-direction:column;gap:10px;background:#fcfdfb}
+.cert-top{display:flex;align-items:center;gap:12px;margin-bottom:6px}.cert-top small{display:block;color:#7d8c84;font-size:11px}.cert h2{font-size:26px;margin:0}.cert p{font-size:13px;line-height:1.7;margin:0}
+.cert dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:12px;margin:8px 0}.cert dt{color:#7d8c84}.cert dd{margin:0}
+.cert-modal{width:min(100%,640px)}.cert-modal .primary-btn{margin-top:14px;justify-content:center}
+.foundation-banner .tiny-btn{margin-left:auto}
+@media(max-width:600px){.trans-grid{grid-template-columns:1fr}.ms-row{grid-template-columns:1fr}.modal{padding:24px 18px}.topbar nav{gap:10px}.navlink{font-size:12px}.cert dl{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}#certificate,#certificate *{visibility:visible}#certificate{position:fixed;left:0;top:0;width:100%;border-radius:0}.no-print{display:none!important}}
+
+.modal-emoji{line-height:1.4;padding-top:6px;font-size:34px}
+.chainbar>span:last-child{display:block}
