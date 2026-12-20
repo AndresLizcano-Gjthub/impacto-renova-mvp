@@ -37,3 +37,11 @@ npm test               # lógica de cadena contra un Horizon falso (firmas, umbr
 5. **Evidencia y liberación** (45 s): organización sube evidencia → fundación la revisa (devolver/aprobar) → liberar $500.000 con el hash de la evidencia.
 6. **Transparencia** (30 s): modal del proyecto → entró/liberado/en escrow → *Verificar en Stellar* → abrir la transacción en stellar.expert.
 7. **Cierre** (10 s): "Cada peso protegido, cada avance verificable".
+
+## Regrabar el video demo
+Con la app corriendo (`npm run build && npm start -- -p 3113`, con internet para modo en vivo):
+```bash
+npm i -D playwright && npx playwright install chromium
+APP_URL=http://localhost:3113 OUT=./video node test/video.js   # genera un .webm con subtítulos
+ffmpeg -i video/*.webm -c:v libx264 -pix_fmt yuv420p demo.mp4
+```
