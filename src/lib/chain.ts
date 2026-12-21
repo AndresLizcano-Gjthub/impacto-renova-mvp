@@ -10,7 +10,7 @@
 //
 // Si no hay red hacia Horizon (o CHAIN_MODE=sim) funciona en modo simulado y lo informa.
 import { randomBytes } from "node:crypto";
-import { Asset, BASE_FEE, Horizon, Keypair, Memo, Networks, Operation, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Horizon, Keypair, Memo, Networks, Operation, TransactionBuilder, Transaction, type xdr } from "@stellar/stellar-sdk";
 
 export const HORIZON_URL = process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
 export const FRIENDBOT_URL = process.env.FRIENDBOT_URL || "https://friendbot.stellar.org";
