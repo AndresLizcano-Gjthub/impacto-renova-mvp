@@ -304,7 +304,7 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
     try { setVer(await call<VerifyRes>("verify", { escrowAddress: p.escrow.address, orgAddress: org.address })); }
     catch (e) { setVerErr((e as Error).message); }
   }, [p.escrow, org.address, call]);
-  useEffect(() => { if (mode === "live" && p.escrow) verify(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [mode, p.escrow?.address, p.donations.length, rel]);
+  useEffect(() => { if (mode === "live" && p.escrow) void verify(); }, [mode, p.escrow, p.donations.length, rel, verify]);
 
   function go() {
     const a = Number(amount);
