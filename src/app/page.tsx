@@ -124,6 +124,14 @@ export default function Home() {
       ok("Campaña publicada. Su escrow ya existe y solo la fundación puede liberar fondos.");
     });
 
+  const createEscrowForProject = (p: Project) => run("Creando escrow verificable en Stellar Testnet…", async () => {
+    if (!adminAuthed) throw new Error("Autoriza primero el panel de fundación.");
+    if (p.escrow) throw new Error("Este proyecto ya tiene una cuenta escrow.");
+    const r = await call<{ address: string; txs: TxRef[] }>("create-escrow");
+    patchProject(p.id, (x) => ({ ...x, escrow: { address: r.address, txs: r.txs } }));
+    ok("Escrow creado en Stellar Testnet. La campaña ya puede recibir aportes firmados por Varial.");
+  });
+
   const donate = (p: Project, amount: number, alias: string, hash: string) => {
     const d: Donation = { id: "d" + Date.now(), alias: alias.trim().slice(0, 30) || "Donante anónimo", amount, tx: { hash, simulated: false }, at: nowIso() };
     patchProject(p.id, (x) => ({ ...x, donations: [...x.donations, d] }));
@@ -240,7 +248,7 @@ export default function Home() {
 
       {tab === "organizacion" && <OrgPanel state={state} orgId={orgId} setOrgId={setOrgId} onModule={completeModule} onRequest={requestSeal} onEvidence={submitEvidence} onCreate={() => setShowCreate(true)} onOpen={setActiveId} />}
 
-      {tab === "fundacion" && <FoundationPanel state={state} pendingSeals={pendingSeals} pendingEvidence={pendingEvidence} adminAuthed={adminAuthed} adminTokenInput={adminTokenInput} setAdminTokenInput={setAdminTokenInput} onAuthenticate={() => run("Validando acceso de fundación…", authenticateFoundation)} onLogout={logoutFoundation} onGrant={grantSeal} onApprove={approve} onReject={reject} onCert={(pid, did) => setCert({ projectId: pid, donationId: did })} onReset={resetDemo} onOpen={setActiveId} />}
+      {tab === "fundacion" && <FoundationPanel state={state} pendingSeals={pendingSeals} pendingEvidence={pendingEvidence} adminAuthed={adminAuthed} adminTokenInput={adminTokenInput} setAdminTokenInput={setAdminTokenInput} onAuthenticate={() => run("Validando acceso de fundación…", authenticateFoundation)} onLogout={logoutFoundation} onGrant={grantSeal} onApprove={approve} onReject={reject} onCert={(pid, did) => setCert({ projectId: pid, donationId: did })} onReset={resetDemo} onOpen={setActiveId} onCreateEscrow={createEscrowForProject} />}
 
       <section className="how-section"><div className="eyebrow">ASÍ FUNCIONA</div><h2>De la intención al <em>impacto.</em></h2><div className="steps">
         <div className="step"><span>01</span><div className="step-icon"><BadgeCheck /></div><h3>Fortalecimiento y Sello</h3><p>La organización completa los módulos de Renova y la fundación emite su Sello como activo RENOVA en Stellar.</p></div>
@@ -477,11 +485,11 @@ function OrgPanel({ state, orgId, setOrgId, onModule, onRequest, onEvidence, onC
 }
 
 /* ====================== panel de la fundación ====================== */
-function FoundationPanel({ state, pendingSeals, pendingEvidence, adminAuthed, adminTokenInput, setAdminTokenInput, onAuthenticate, onLogout, onGrant, onApprove, onReject, onCert, onReset, onOpen }: {
+function FoundationPanel({ state, pendingSeals, pendingEvidence, adminAuthed, adminTokenInput, setAdminTokenInput, onAuthenticate, onLogout, onGrant, onApprove, onReject, onCert, onReset, onOpen, onCreateEscrow }: {
   state: AppState; pendingSeals: Org[]; pendingEvidence: { p: Project; m: Project["milestones"][number]; i: number }[];
   adminAuthed: boolean; adminTokenInput: string; setAdminTokenInput: (s: string) => void; onAuthenticate: () => void; onLogout: () => void;
   onGrant: (o: Org) => void; onApprove: (p: Project, i: number) => void; onReject: (p: Project, i: number, reason: string) => void;
-  onCert: (pid: string, did: string) => void; onReset: () => void; onOpen: (id: string) => void;
+  onCert: (pid: string, did: string) => void; onReset: () => void; onOpen: (id: string) => void; onCreateEscrow: (p: Project) => void;
 }) {
   const [reason, setReason] = useState<Record<string, string>>({});
   const certs = state.projects.flatMap((p) => p.donations.map((d) => ({ p, d })));
@@ -514,7 +522,7 @@ function FoundationPanel({ state, pendingSeals, pendingEvidence, adminAuthed, ad
     </div>
 
     <div className="review-card"><div className="review-head"><div><span className="org">Seguimiento</span><h3>Estado de los escrows</h3></div></div>
-      {state.projects.map((p) => <div className="milestone" key={p.id}><div className="milestone-icon">{p.emoji}</div><div className="milestone-info"><b>{p.title}</b><small>Entró {money(raised(p))} · liberado {money(released(p))} · en escrow {money(inEscrow(p))}</small></div><div className="milestone-actions"><button className="tiny-btn" onClick={() => onOpen(p.id)}>Ver detalle</button></div></div>)}
+      {state.projects.map((p) => <div className="milestone" key={p.id}><div className="milestone-icon">{p.emoji}</div><div className="milestone-info"><b>{p.title}</b><small>Entró {money(raised(p))} · liberado {money(released(p))} · en escrow {money(inEscrow(p))}</small></div><div className="milestone-actions">{p.escrow ? <button className="tiny-btn" onClick={() => onOpen(p.id)}>Ver detalle</button> : <button className="tiny-btn approve" disabled={!adminAuthed} onClick={() => onCreateEscrow(p)}>Crear escrow</button>}</div></div>)}
     </div>
 
     <div className="review-card"><div className="review-head"><div><span className="org">Donantes</span><h3>Certificados emitidos ({certs.length})</h3></div></div>
