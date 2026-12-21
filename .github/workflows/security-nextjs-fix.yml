@@ -1,0 +1,43 @@
+name: Verify Next.js security update
+
+on:
+  push:
+    branches:
+      - fix/nextjs-security-update
+
+permissions:
+  contents: write
+
+jobs:
+  update-lockfile-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fix/nextjs-security-update
+
+      - name: Set up Node.js
+        uses: actions/setup-node@1b3b2fca1d3c8b0f1b6a3f0a0b9f4a5c1d6f2e3a
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Regenerate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Commit updated lockfile
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "fix: refresh lockfile for patched Next.js"
+            git push origin HEAD:fix/nextjs-security-update
+          fi
