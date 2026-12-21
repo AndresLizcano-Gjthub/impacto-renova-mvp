@@ -178,6 +178,43 @@ export async function donate(escrowAddress: string, amountXlm: string, projectId
   });
 }
 
+/** Construye una transacción SIN firmar para que el donante la apruebe en Varial. */
+export async function prepareDonorPayment(escrowAddress: string, amountXlm: string, projectId: string, donorAddress: string): Promise<string> {
+  if (!Keypair.isValidPublicKey(donorAddress) || !Keypair.isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
+  const amount = Number(amountXlm);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) throw new Error("Monto XLM inválido.");
+  if (!(await accountExists(escrowAddress))) throw new Error("La cuenta escrow no existe en Stellar Testnet.");
+  const donor = await server().loadAccount(donorAddress);
+  const tx = new TransactionBuilder(donor, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.payment({ destination: escrowAddress, asset: Asset.native(), amount: amount.toFixed(7) }))
+    .addMemo(Memo.text(`DON-${projectId}`.slice(0, 28)))
+    .setTimeout(180)
+    .build();
+  return tx.toXDR();
+}
+
+/** Valida estrictamente y envía a Horizon una transacción firmada por la billetera del donante. */
+export async function submitDonorPayment(signedXdr: string, donorAddress: string, escrowAddress: string, amountXlm: string, projectId: string): Promise<string> {
+  if (!Keypair.isValidPublicKey(donorAddress) || !Keypair.isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
+  let tx: Transaction;
+  try { tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET) as Transaction; }
+  catch { throw new Error("La transacción firmada no es un XDR válido de Stellar Testnet."); }
+  if (tx.source !== donorAddress) throw new Error("La cuenta de origen no coincide con la billetera conectada.");
+  if (tx.networkPassphrase !== Networks.TESTNET) throw new Error("La transacción no pertenece a Stellar Testnet.");
+  if (tx.operations.length !== 1) throw new Error("La transacción contiene operaciones no permitidas.");
+  const op = tx.operations[0] as { type?: string; destination?: string; amount?: string; asset?: Asset };
+  if (op.type !== "payment" || op.destination !== escrowAddress || !op.asset?.isNative() || op.amount !== Number(amountXlm).toFixed(7)) {
+    throw new Error("La transacción no coincide con el aporte solicitado al escrow.");
+  }
+  const expectedMemo = `DON-${projectId}`.slice(0, 28);
+  if (tx.memo.type !== "text" || tx.memo.value !== expectedMemo) throw new Error("El identificador del proyecto no coincide.");
+  if (!tx.signatures.length) throw new Error("Varial no adjuntó la firma del donante.");
+  try {
+    const result = await server().submitTransaction(tx);
+    return result.hash;
+  } catch (e) { throw explain(e); }
+}
+
 /** Liberación de un hito: escrow -> organización, firmada por la fundación, con el hash de la evidencia. */
 export async function release(escrowAddress: string, orgAddress: string, amountXlm: string, evidenceHashHex: string): Promise<{ txs: TxRef[] }> {
   if (!/^[0-9a-f]{64}$/i.test(evidenceHashHex)) throw new Error("Hash de evidencia inválido.");
