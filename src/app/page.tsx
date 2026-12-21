@@ -124,20 +124,12 @@ export default function Home() {
       ok("Campaña publicada. Su escrow ya existe y solo la fundación puede liberar fondos.");
     });
 
-  const donate = (p: Project, amount: number, alias: string) => run("Registrando tu aporte en el escrow…", async () => {
-    if (!orgOf(p).sealed) throw new Error("La organización debe recibir primero el Sello Renova en esta demostración.");
-    let escrow = p.escrow;
-    if (!escrow) {
-      const r = await call<{ address: string; txs: TxRef[] }>("create-escrow");
-      escrow = { address: r.address, txs: r.txs };
-      patchProject(p.id, (x) => ({ ...x, escrow }));
-    }
-    const r = await call<{ txs: TxRef[] }>("donate", { escrowAddress: escrow.address, amountCop: amount, projectId: p.id });
-    const d: Donation = { id: "d" + Date.now(), alias: alias.trim().slice(0, 30) || "Donante anónimo", amount, tx: r.txs[r.txs.length - 1], at: nowIso() };
-    patchProject(p.id, (x) => ({ ...x, escrow, donations: [...x.donations, d] }));
+  const donate = (p: Project, amount: number, alias: string, hash: string) => {
+    const d: Donation = { id: "d" + Date.now(), alias: alias.trim().slice(0, 30) || "Donante anónimo", amount, tx: { hash, simulated: false }, at: nowIso() };
+    patchProject(p.id, (x) => ({ ...x, donations: [...x.donations, d] }));
     setCert({ projectId: p.id, donationId: d.id });
-    ok("¡Gracias! Tu aporte quedó en el escrow y ya puedes descargar tu certificado.");
-  });
+    ok("¡Aporte confirmado en Stellar Testnet! Ya puedes abrir el comprobante de la transacción.");
+  };
 
   const submitEvidence = (p: Project, i: number, note: string, url: string, file: File | null) => run("Calculando la huella de la evidencia…", async () => {
     if (!note.trim() && !url.trim() && !file) throw new Error("Agrega una descripción, un enlace o un archivo como evidencia.");
@@ -287,12 +279,14 @@ const statusClass = (s: string) => s === "Liberado" ? "st-ok" : s === "Evidencia
 
 /* ====================== modal de proyecto + transparencia ====================== */
 function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
-  p: Project; org: Org; mode: Mode | null; onClose: () => void; onDonate: (p: Project, amount: number, alias: string) => void; onCert: (did: string) => void;
+  p: Project; org: Org; mode: Mode | null; onClose: () => void; onDonate: (p: Project, amount: number, alias: string, hash: string) => void; onCert: (did: string) => void;
   call: <T>(a: string, b?: object) => Promise<T>;
 }) {
   const [amount, setAmount] = useState("50000");
   const [alias, setAlias] = useState("");
   const [err, setErr] = useState("");
+  const [walletAddress, setWalletAddress] = useState("");
+  const [walletBusy, setWalletBusy] = useState(false);
   const [ver, setVer] = useState<VerifyRes | null>(null);
   const [verErr, setVerErr] = useState("");
   const r = raised(p), rel = released(p), esc = inEscrow(p);
@@ -306,12 +300,45 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
   }, [p.escrow, org.address, call]);
   useEffect(() => { if (mode === "live" && p.escrow) void verify(); }, [mode, p.escrow, p.donations.length, rel, verify]);
 
-  function go() {
+  async function connectWallet() {
+    setErr("");
+    const api = (window as Window & { freighterApi?: { requestAccess: () => Promise<unknown> } }).freighterApi;
+    if (!api) { setErr("No encuentro la extensión Varial. Instálala en este navegador y vuelve a cargar la página."); return; }
+    setWalletBusy(true);
+    try {
+      const result = await api.requestAccess() as { address?: string; publicKey?: string; error?: string } | string;
+      const address = typeof result === "string" ? result : result.address ?? result.publicKey;
+      if (typeof result !== "string" && result.error) throw new Error(result.error);
+      if (!address || !/^G[A-Z2-7]{55}$/.test(address)) throw new Error("Varial no devolvió una dirección Stellar válida.");
+      setWalletAddress(address);
+    } catch (e) { setErr((e as Error).message || "No se pudo conectar Varial."); }
+    finally { setWalletBusy(false); }
+  }
+  async function go() {
     const a = Number(amount);
     if (!Number.isFinite(a) || a < COP_PER_XLM) return setErr(`El aporte mínimo es ${money(COP_PER_XLM)}.`);
     if (a > remaining) return setErr(`La campaña solo necesita ${money(remaining)} más.`);
     if (!Number.isInteger(a)) return setErr("Ingresa un valor entero en pesos.");
-    setErr(""); onDonate(p, a, alias);
+    if (!walletAddress) return setErr("Conecta primero tu billetera Varial.");
+    if (!p.escrow) return setErr("Esta campaña todavía no tiene una cuenta escrow creada en Stellar.");
+    if (!org.sealed) return setErr("La organización debe tener su Sello Renova emitido en Stellar.");
+    setErr(""); setWalletBusy(true);
+    try {
+      const prepare = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "prepare-donation", escrowAddress: p.escrow.address, donorAddress: walletAddress, amountCop: a, projectId: p.id }) });
+      const prepared = await prepare.json();
+      if (!prepare.ok || !prepared.ok || !prepared.xdr) throw new Error(prepared.error || "No se pudo preparar el pago.");
+      const api = (window as Window & { freighterApi?: { signTransaction: (xdr: string, opts: { network: "TESTNET"; address: string }) => Promise<unknown> } }).freighterApi;
+      if (!api) throw new Error("La extensión Varial dejó de estar disponible.");
+      const signed = await api.signTransaction(prepared.xdr, { network: "TESTNET", address: walletAddress }) as { signedTxXdr?: string; xdr?: string; error?: string };
+      if (signed.error) throw new Error(signed.error);
+      const signedXdr = signed.signedTxXdr ?? signed.xdr;
+      if (!signedXdr) throw new Error("Varial no devolvió la transacción firmada.");
+      const submitted = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "submit-donation", signedXdr, escrowAddress: p.escrow.address, donorAddress: walletAddress, amountCop: a, projectId: p.id }) });
+      const result = await submitted.json();
+      if (!submitted.ok || !result.ok || !result.hash) throw new Error(result.error || "Stellar no confirmó el aporte.");
+      onDonate(p, a, alias, result.hash);
+    } catch (e) { setErr((e as Error).message || "No se pudo completar el aporte."); }
+    finally { setWalletBusy(false); }
   }
   const expectedIn = r / COP_PER_XLM, expectedOut = rel / COP_PER_XLM;
   const match = ver && !ver.simulated && Math.abs(ver.inXlm - expectedIn) < 0.001 && Math.abs(ver.outXlm - expectedOut) < 0.001;
@@ -350,14 +377,20 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
       <div className="don-list">{p.donations.slice().reverse().map((d) => <div className="don" key={d.id}><span>{d.alias}</span><b>{money(d.amount)}</b><TxLink tx={d.tx} /><button className="tiny-btn" onClick={() => onCert(d.id)}><Award size={12} /> Certificado</button></div>)}</div>}
 
     {remaining > 0 ? <>
-      <label className="field-label">Tu aporte (COP) · mínimo {money(COP_PER_XLM)}</label>
+      <div className="wallet-connect">
+        {walletAddress ? <div className="escrow-box"><BadgeCheck size={15} /> Varial conectada · <code>{short(walletAddress, 9)}</code><button className="tiny-btn" onClick={() => setWalletAddress("")}>Desconectar</button></div>
+          : <button className="outline-btn full" onClick={connectWallet} disabled={walletBusy}>{walletBusy ? "Conectando…" : "Conectar billetera Varial"}</button>}
+      </div>
+      <label className="field-label">Aporte equivalente (COP) · mínimo {money(COP_PER_XLM)}</label>
       <input className="amount-input" type="number" min={COP_PER_XLM} step={1000} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Monto del aporte" />
+      <div className="muted">≈ {(Number(amount || 0) / COP_PER_XLM).toFixed(7)} XLM de prueba · tasa fija de demostración: $10.000 COP/XLM.</div>
       <label className="field-label">Nombre o alias para el certificado (opcional)</label>
       <input className="amount-input" value={alias} maxLength={30} onChange={(e) => setAlias(e.target.value)} placeholder="Donante anónimo" />
       {err && <div className="form-err">{err}</div>}
-      <button className="primary-btn full" disabled={!org.sealed} onClick={go}>Aportar al escrow <ArrowRight size={17} /></button>
-      {!org.sealed && <div className="form-err">La organización todavía no tiene el Sello Renova emitido en Stellar Testnet. No se aceptan aportes hasta completar ese paso.</div>}
-      <div className="modal-disclaimer"><LockKeyhole size={14} /> Testnet: no se mueve dinero real. El servidor crea una billetera de prueba; COP es una equivalencia de demostración, no una transferencia en pesos. Tu alias no se escribe en la cadena.</div>
+      <button className="primary-btn full" disabled={!org.sealed || !walletAddress || walletBusy || !p.escrow || mode !== "live"} onClick={go}>{walletBusy ? "Esperando confirmación…" : "Firmar aporte con Varial"} <ArrowRight size={17} /></button>
+      {(!p.escrow || !org.sealed) && <div className="form-err">Esta campaña necesita un escrow creado y el Sello Renova emitido en Stellar Testnet antes de recibir aportes.</div>}
+      {mode !== "live" && <div className="form-err">La conexión real con Stellar Testnet no está disponible. Los pagos simulados están desactivados.</div>}
+      <div className="modal-disclaimer"><LockKeyhole size={14} /> Varial te pedirá revisar y firmar el pago. El XLM sale de tu propia billetera y llega al escrow. COP es solo una equivalencia informativa; no es un pago en pesos. Nunca compartimos tu clave privada.</div>
     </> : <div className="modal-disclaimer">La campaña ya alcanzó su meta. ¡Gracias!</div>}
   </Modal>;
 }
