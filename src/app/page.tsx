@@ -125,6 +125,7 @@ export default function Home() {
     });
 
   const donate = (p: Project, amount: number, alias: string) => run("Registrando tu aporte en el escrow…", async () => {
+    if (!orgOf(p).sealed) throw new Error("La organización debe recibir primero el Sello Renova en esta demostración.");
     let escrow = p.escrow;
     if (!escrow) {
       const r = await call<{ address: string; txs: TxRef[] }>("create-escrow");
@@ -208,12 +209,12 @@ export default function Home() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-dot" /> BLOQUE SOLIDARIO · RENOVA</div>
           <h1>De la capacitación al<br /><em>financiamiento.</em></h1>
-          <p>Organizaciones comunitarias del Atlántico que se fortalecen con Renova reciben donaciones protegidas en un escrow de Stellar. Cada peso se libera por hitos, con evidencia y a la vista de quien dona.</p>
+          <p>Una organización que completa su proceso de fortalecimiento puede presentar una campaña con hitos. En este prototipo, los aportes se prueban en Stellar Testnet y cada liberación autorizada queda trazable.</p>
           <div className="hero-actions"><button className="primary-btn" onClick={() => { setTab("proyectos"); setTimeout(() => document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" }), 50); }}>Ver proyectos <ArrowRight size={17} /></button><span className="secure-note"><ShieldCheck size={16} /> Escrow por hitos en Stellar</span></div>
         </div>
         <div className="hero-art">
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="hero-card"><div className="hero-card-top"><span>ESCROW EN STELLAR</span><span className="live-dot" /></div><div className="hero-emoji">🥁</div><div className="hero-card-title">Tu aporte espera.<br /><strong>La evidencia lo libera.</strong></div><div className="mini-progress"><span /></div><div className="hero-card-foot"><span>Fondos con propósito</span><b>100% verificables</b></div></div>
+          <div className="hero-card"><div className="hero-card-top"><span>ESCROW EN STELLAR</span><span className="live-dot" /></div><div className="hero-emoji">🥁</div><div className="hero-card-title">Tu aporte espera.<br /><strong>La evidencia lo libera.</strong></div><div className="mini-progress"><span /></div><div className="hero-card-foot"><span>Fondos con propósito</span><b>Auditable en testnet</b></div></div>
           <div className="floating-tag"><BadgeCheck size={15} /> Evidencia por cada hito</div>
           <div className="floating-coin"><LockKeyhole size={19} /></div>
         </div>
@@ -228,12 +229,12 @@ export default function Home() {
       {notice && <div className={`notice ${notice.kind}`}>{notice.kind === "ok" ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}<span>{notice.text}</span><button onClick={() => setNotice(null)} aria-label="Cerrar"><X size={16} /></button></div>}
 
       {tab === "proyectos" && <section className="projects-section" id="projects">
-        <div className="section-heading"><div><div className="eyebrow">INICIATIVAS CON PROPÓSITO</div><h2>Proyectos que merecen<br /><em>una oportunidad.</em></h2></div><p>Cada campaña tiene presupuesto, entregables e hitos de pago. Tu aporte queda en un escrow hasta que haya evidencia aprobada.</p></div>
+        <div className="section-heading"><div><div className="eyebrow">INICIATIVAS CON PROPÓSITO</div><h2>Proyectos que merecen<br /><em>una oportunidad.</em></h2></div><p>Los casos de ejemplo muestran el recorrido. Los aportes de prueba solo se habilitan cuando la organización obtiene el Sello Renova en esta demostración.</p></div>
         <div className="project-grid">
           {state.projects.map((p) => {
             const org = orgOf(p); const r = raised(p);
             return <article className="project-card" key={p.id}>
-              <div className="project-visual"><span className="project-emoji">{p.emoji}</span><span className="category">{p.category}</span>{org.sealed && <span className="verified"><BadgeCheck size={14} /> Sello Renova</span>}</div>
+              <div className="project-visual"><span className="project-emoji">{p.emoji}</span><span className="category">{p.category}</span>{p.demo && <span className="verified">Caso de demostración</span>}{org.sealed && <span className="verified"><BadgeCheck size={14} /> Sello Renova en testnet</span>}</div>
               <div className="project-content"><div className="org">{org.name} · {org.location}</div><h3>{p.title}</h3><p>{p.description}</p>
                 <div className="progress-meta"><span>{money(r)} <small>en escrow</small></span><b>{pct(r, p.goal)}%</b></div>
                 <div className="progress"><span style={{ width: `${pct(r, p.goal)}%` }} /></div>
@@ -355,7 +356,7 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
       <input className="amount-input" value={alias} maxLength={30} onChange={(e) => setAlias(e.target.value)} placeholder="Donante anónimo" />
       {err && <div className="form-err">{err}</div>}
       <button className="primary-btn full" onClick={go}>Aportar al escrow <ArrowRight size={17} /></button>
-      <div className="modal-disclaimer"><LockKeyhole size={14} /> Prototipo en testnet: se usa una billetera de prueba y no se mueve dinero real. Tu nombre no se escribe en la cadena.</div>
+      <div className="modal-disclaimer"><LockKeyhole size={14} /> Testnet: no se mueve dinero real. El servidor crea una billetera de prueba; COP es una equivalencia de demostración, no una transferencia en pesos. Tu alias no se escribe en la cadena.</div>
     </> : <div className="modal-disclaimer">La campaña ya alcanzó su meta. ¡Gracias!</div>}
   </Modal>;
 }
