@@ -27,6 +27,8 @@ export default function Home() {
   const [cert, setCert] = useState<{ projectId: string; donationId: string } | null>(null);
   const [orgId, setOrgId] = useState("o1");
   const [showCreate, setShowCreate] = useState(false);
+  const [adminTokenInput, setAdminTokenInput] = useState("");
+  const [adminAuthed, setAdminAuthed] = useState(false);
 
   // ---------- persistencia ----------
   useEffect(() => {
@@ -35,6 +37,12 @@ export default function Home() {
       if (raw) setState(JSON.parse(raw));
     } catch { /* sin almacenamiento */ }
     setHydrated(true);
+    const savedAdminToken = sessionStorage.getItem("impacto.foundationToken");
+    if (savedAdminToken) {
+      fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json", "x-foundation-token": savedAdminToken }, body: JSON.stringify({ action: "auth-check" }) })
+        .then((r) => { if (r.ok) setAdminAuthed(true); else sessionStorage.removeItem("impacto.foundationToken"); })
+        .catch(() => sessionStorage.removeItem("impacto.foundationToken"));
+    }
     fetch("/api/chain").then((r) => r.json()).then((j) => { setMode(j.mode); setFoundationAddr(j.foundation); }).catch(() => setMode("sim"));
   }, []);
   useEffect(() => {
@@ -49,11 +57,27 @@ export default function Home() {
     setState((s) => ({ ...s, orgs: s.orgs.map((o) => (o.id === id ? fn(o) : o)) })), []);
 
   async function call<T>(action: string, body: object = {}): Promise<T> {
-    const r = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+    const token = sessionStorage.getItem("impacto.foundationToken") ?? "";
+    const r = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json", "x-foundation-token": token }, body: JSON.stringify({ action, ...body }) });
     const j = await r.json();
     if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo completar la operación.");
     if (j.mode) setMode(j.mode);
     return j as T;
+  }
+  async function authenticateFoundation() {
+    const token = adminTokenInput.trim();
+    const r = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json", "x-foundation-token": token }, body: JSON.stringify({ action: "auth-check" }) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo validar el acceso.");
+    sessionStorage.setItem("impacto.foundationToken", token);
+    setAdminAuthed(true);
+    setAdminTokenInput("");
+    ok("Acceso autorizado para esta sesión.");
+  }
+  function logoutFoundation() {
+    sessionStorage.removeItem("impacto.foundationToken");
+    setAdminAuthed(false);
+    ok("Sesión de fundación cerrada.");
   }
   async function run(label: string, fn: () => Promise<void>) {
     setBusy(label); setNotice(null);
@@ -223,7 +247,7 @@ export default function Home() {
 
       {tab === "organizacion" && <OrgPanel state={state} orgId={orgId} setOrgId={setOrgId} onModule={completeModule} onRequest={requestSeal} onEvidence={submitEvidence} onCreate={() => setShowCreate(true)} onOpen={setActiveId} />}
 
-      {tab === "fundacion" && <FoundationPanel state={state} pendingSeals={pendingSeals} pendingEvidence={pendingEvidence} onGrant={grantSeal} onApprove={approve} onReject={reject} onCert={(pid, did) => setCert({ projectId: pid, donationId: did })} onReset={resetDemo} onOpen={setActiveId} />}
+      {tab === "fundacion" && <FoundationPanel state={state} pendingSeals={pendingSeals} pendingEvidence={pendingEvidence} adminAuthed={adminAuthed} adminTokenInput={adminTokenInput} setAdminTokenInput={setAdminTokenInput} onAuthenticate={() => run("Validando acceso de fundación…", authenticateFoundation)} onLogout={logoutFoundation} onGrant={grantSeal} onApprove={approve} onReject={reject} onCert={(pid, did) => setCert({ projectId: pid, donationId: did })} onReset={resetDemo} onOpen={setActiveId} />}
 
       <section className="how-section"><div className="eyebrow">ASÍ FUNCIONA</div><h2>De la intención al <em>impacto.</em></h2><div className="steps">
         <div className="step"><span>01</span><div className="step-icon"><BadgeCheck /></div><h3>Fortalecimiento y Sello</h3><p>La organización completa los módulos de Renova y la fundación emite su Sello como activo RENOVA en Stellar.</p></div>
@@ -415,8 +439,9 @@ function OrgPanel({ state, orgId, setOrgId, onModule, onRequest, onEvidence, onC
 }
 
 /* ====================== panel de la fundación ====================== */
-function FoundationPanel({ state, pendingSeals, pendingEvidence, onGrant, onApprove, onReject, onCert, onReset, onOpen }: {
+function FoundationPanel({ state, pendingSeals, pendingEvidence, adminAuthed, adminTokenInput, setAdminTokenInput, onAuthenticate, onLogout, onGrant, onApprove, onReject, onCert, onReset, onOpen }: {
   state: AppState; pendingSeals: Org[]; pendingEvidence: { p: Project; m: Project["milestones"][number]; i: number }[];
+  adminAuthed: boolean; adminTokenInput: string; setAdminTokenInput: (s: string) => void; onAuthenticate: () => void; onLogout: () => void;
   onGrant: (o: Org) => void; onApprove: (p: Project, i: number) => void; onReject: (p: Project, i: number, reason: string) => void;
   onCert: (pid: string, did: string) => void; onReset: () => void; onOpen: (id: string) => void;
 }) {
@@ -424,11 +449,15 @@ function FoundationPanel({ state, pendingSeals, pendingEvidence, onGrant, onAppr
   const certs = state.projects.flatMap((p) => p.donations.map((d) => ({ p, d })));
   return <section className="foundation-section">
     <div className="section-heading"><div><div className="eyebrow">HERRAMIENTAS DE SEGUIMIENTO</div><h2>Panel de <em>fundación.</em></h2></div><p>Reciclando Sonrisas otorga sellos, revisa evidencias y firma cada liberación del escrow.</p></div>
+    <div className="review-card admin-access-card">
+      <div className="review-head"><div><span className="org">Acceso restringido</span><h3>Autorización de la fundación</h3></div><span className={`pill ${adminAuthed ? "st-ok" : "st-wait"}`}>{adminAuthed ? "Sesión autorizada" : "Sesión cerrada"}</span></div>
+      {adminAuthed ? <div className="review-foot"><span><ShieldCheck size={16} /> Las operaciones que firman transacciones están habilitadas en esta sesión.</span><button className="tiny-btn" onClick={onLogout}>Cerrar sesión</button></div> : <div className="evid-form"><p className="muted">Introduce la clave de acceso del panel. Se conserva solo en la sesión actual del navegador.</p><input className="amount-input" type="password" autoComplete="current-password" placeholder="Clave de acceso de fundación" value={adminTokenInput} onChange={(e) => setAdminTokenInput(e.target.value)} /><button className="primary-btn" disabled={!adminTokenInput.trim()} onClick={onAuthenticate}>Autorizar panel</button></div>}
+    </div>
     <div className="foundation-banner"><div className="banner-icon"><ShieldCheck /></div><div><b>Centro de revisión Renova</b><p>La fundación es la única firmante de los escrows. Nadie más puede mover los fondos.</p></div><button className="tiny-btn" onClick={onReset}>Reiniciar demo</button></div>
 
     <div className="review-card"><div className="review-head"><div><span className="org">Habilitación</span><h3>Solicitudes de Sello Renova ({pendingSeals.length})</h3></div></div>
       {pendingSeals.length === 0 && <p className="muted pad">No hay solicitudes pendientes. Cuando una organización complete sus 3 módulos y lo solicite, aparecerá aquí.</p>}
-      {pendingSeals.map((o) => <div className="milestone" key={o.id}><div className="milestone-icon"><Award /></div><div className="milestone-info"><b>{o.name}</b><small>{o.location} · módulos completos</small></div><div className="milestone-actions"><button className="tiny-btn approve" onClick={() => onGrant(o)}>Otorgar Sello Renova</button></div></div>)}
+      {pendingSeals.map((o) => <div className="milestone" key={o.id}><div className="milestone-icon"><Award /></div><div className="milestone-info"><b>{o.name}</b><small>{o.location} · módulos completos</small></div><div className="milestone-actions"><button className="tiny-btn approve" disabled={!adminAuthed} onClick={() => onGrant(o)}>Otorgar Sello Renova</button></div></div>)}
     </div>
 
     <div className="review-card"><div className="review-head"><div><span className="org">Revisión</span><h3>Evidencias por aprobar ({pendingEvidence.length})</h3></div></div>
@@ -440,8 +469,8 @@ function FoundationPanel({ state, pendingSeals, pendingEvidence, onGrant, onAppr
           <div className="mm-evidence"><LockKeyhole size={14} /> En escrow: {money(free)} {free < m.amount && <b className="badc">· faltan {money(m.amount - free)} para poder liberar</b>}</div>
           <div className="evid-form row">
             <input className="amount-input" placeholder="Motivo si la devuelves" value={reason[k] ?? ""} onChange={(e) => setReason((s) => ({ ...s, [k]: e.target.value }))} aria-label="Motivo de devolución" />
-            <button className="tiny-btn" onClick={() => onReject(p, i, reason[k] ?? "")}>Devolver</button>
-            <button className="tiny-btn approve" onClick={() => onApprove(p, i)}>Aprobar y liberar fondos</button>
+            <button className="tiny-btn" disabled={!adminAuthed} onClick={() => onReject(p, i, reason[k] ?? "")}>Devolver</button>
+            <button className="tiny-btn approve" disabled={!adminAuthed} onClick={() => onApprove(p, i)}>Aprobar y liberar fondos</button>
           </div>
         </div>; })}
     </div>
