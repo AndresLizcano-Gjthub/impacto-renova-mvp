@@ -23,14 +23,14 @@ export const MODULES: { key: ModuleKey; title: string; text: string }[] = [
   { key: "contabilidad", title: "Contabilidad básica", text: "Registrar, soportar y rendir cuentas de cada peso recibido." },
 ];
 
-export const STORAGE_KEY = "impacto-renova-v2";
+export const STORAGE_KEY = "impacto-renova-v3";
 
 export const initialState = (): AppState => ({
   orgs: [
     { id: "o1", name: "Semillero Baila y Recicla", location: "Barranquilla, Atlántico", focus: "Danza comunitaria y reciclaje",
       modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: false },
     { id: "o2", name: "Guardianes de la Ciénaga", location: "Puerto Colombia, Atlántico", focus: "Ecoturismo comunitario",
-      modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: true },
+      modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: false },
     { id: "o3", name: "Colectivo Manglar Vivo", location: "Tubará, Atlántico", focus: "Restauración de manglar",
       modules: { marketing: true, proyectos: true, contabilidad: false }, sealRequested: false, sealed: false },
     { id: "o4", name: "Artesanas de Usiacurí", location: "Usiacurí, Atlántico", focus: "Artesanías en palma de iraca",
