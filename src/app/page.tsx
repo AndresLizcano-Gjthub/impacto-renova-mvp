@@ -302,13 +302,15 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
 
   async function connectWallet() {
     setErr("");
-    const api = (window as Window & { freighterApi?: { requestAccess: () => Promise<unknown> } }).freighterApi;
-    if (!api) { setErr("No encuentro la extensión Varial. Instálala en este navegador y vuelve a cargar la página."); return; }
+    const api = (window as Window & { freighterApi?: { isConnected: () => Promise<{ isConnected: boolean; error?: { message: string } }>; requestAccess: () => Promise<{ address?: string; error?: { message: string } }> } }).freighterApi;
+    if (!api) { setErr("No se pudo cargar Varial. Recarga la página e instala la extensión oficial en Chrome o Firefox."); return; }
     setWalletBusy(true);
     try {
-      const result = await api.requestAccess() as { address?: string; publicKey?: string; error?: string } | string;
-      const address = typeof result === "string" ? result : result.address ?? result.publicKey;
-      if (typeof result !== "string" && result.error) throw new Error(result.error);
+      const installed = await api.isConnected();
+      if (!installed.isConnected) throw new Error("No encuentro la extensión Varial. Instálala en este navegador.");
+      const result = await api.requestAccess();
+      const address = result.address;
+      if (result.error) throw new Error(result.error.message);
       if (!address || !/^G[A-Z2-7]{55}$/.test(address)) throw new Error("Varial no devolvió una dirección Stellar válida.");
       setWalletAddress(address);
     } catch (e) { setErr((e as Error).message || "No se pudo conectar Varial."); }
@@ -327,11 +329,12 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
       const prepare = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "prepare-donation", escrowAddress: p.escrow.address, donorAddress: walletAddress, amountCop: a, projectId: p.id }) });
       const prepared = await prepare.json();
       if (!prepare.ok || !prepared.ok || !prepared.xdr) throw new Error(prepared.error || "No se pudo preparar el pago.");
-      const api = (window as Window & { freighterApi?: { signTransaction: (xdr: string, opts: { network: "TESTNET"; address: string }) => Promise<unknown> } }).freighterApi;
+      const api = (window as Window & { freighterApi?: { signTransaction: (xdr: string, opts: { network: "TESTNET"; address: string }) => Promise<{ signedTxXdr?: string; signerAddress?: string; error?: { message: string } }> } }).freighterApi;
       if (!api) throw new Error("La extensión Varial dejó de estar disponible.");
-      const signed = await api.signTransaction(prepared.xdr, { network: "TESTNET", address: walletAddress }) as { signedTxXdr?: string; xdr?: string; error?: string };
-      if (signed.error) throw new Error(signed.error);
-      const signedXdr = signed.signedTxXdr ?? signed.xdr;
+      const signed = await api.signTransaction(prepared.xdr, { network: "TESTNET", address: walletAddress });
+      if (signed.error) throw new Error(signed.error.message);
+      if (signed.signerAddress && signed.signerAddress !== walletAddress) throw new Error("La firma proviene de otra cuenta de Varial.");
+      const signedXdr = signed.signedTxXdr;
       if (!signedXdr) throw new Error("Varial no devolvió la transacción firmada.");
       const submitted = await fetch("/api/chain", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "submit-donation", signedXdr, escrowAddress: p.escrow.address, donorAddress: walletAddress, amountCop: a, projectId: p.id }) });
       const result = await submitted.json();
@@ -378,7 +381,7 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
 
     {remaining > 0 ? <>
       <div className="wallet-connect">
-        {walletAddress ? <div className="escrow-box"><BadgeCheck size={15} /> Varial conectada · <code>{short(walletAddress, 9)}</code><button className="tiny-btn" onClick={() => setWalletAddress("")}>Desconectar</button></div>
+        {walletAddress ? <div className="escrow-box"><BadgeCheck size={15} /> Varial conectada · <code>{short(walletAddress, 9)}</code><button className="tiny-btn" onClick={async () => { const api = (window as Window & { freighterApi?: { disconnect?: () => Promise<{ error?: { message: string } }> } }).freighterApi; try { await api?.disconnect?.(); } finally { setWalletAddress(""); } }}>Desconectar</button></div>
           : <button className="outline-btn full" onClick={connectWallet} disabled={walletBusy}>{walletBusy ? "Conectando…" : "Conectar billetera Varial"}</button>}
       </div>
       <label className="field-label">Aporte equivalente (COP) · mínimo {money(COP_PER_XLM)}</label>
