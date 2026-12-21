@@ -173,3 +173,70 @@ footer{padding:29px clamp(22px,8vw,120px);background:#fffefa;border-top:1px soli
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ====================== Impacto · Motion & interaction pass ====================== */
+html{scroll-behavior:smooth}
+::selection{background:#dcebdd;color:#294b38}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);transition:box-shadow .25s,background .25s}
+.topbar:has(.navlink.active){box-shadow:0 8px 28px #263b3409}
+.navlink{position:relative;transition:color .22s,transform .22s}
+.navlink::after{content:"";position:absolute;left:0;right:0;bottom:19px;height:2px;border-radius:9px;background:#7ca486;transform:scaleX(0);transform-origin:left;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.navlink:hover{color:#365e45;transform:translateY(-2px)}
+.navlink.active::after{transform:scaleX(1)}
+.hero{position:relative;isolation:isolate;background:linear-gradient(115deg,#faf8f2 0%,#f1f6ee 48%,#f8f1e8 100%);background-size:180% 180%;animation:heroGradient 16s ease-in-out infinite}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.34;background:radial-gradient(circle at 14% 18%,#dcebdc 0,transparent 24%),radial-gradient(circle at 88% 82%,#f0d9c7 0,transparent 26%);animation:ambientDrift 12s ease-in-out infinite alternate}
+.hero-copy{animation:riseIn .8s both}
+.hero-art{perspective:900px}
+.hero-card{animation:cardFloat 6s ease-in-out infinite;transform-origin:center}
+.orbit-one{animation:orbitSpin 34s linear infinite}
+.orbit-two{animation:orbitSpin 25s linear infinite reverse}
+.floating-tag{animation:tagFloat 5s ease-in-out infinite}
+.floating-coin{animation:coinFloat 4s ease-in-out infinite}
+.chainbar{position:relative;overflow:hidden}
+.chainbar.live .chain-dot{animation:statusPulse 2s ease-out infinite}
+.chainbar.live::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:22%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);animation:scan 6s ease-in-out infinite}
+.primary-btn,.outline-btn,.card-btn,.tiny-btn{position:relative;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .22s,border-color .22s}
+.primary-btn::after,.card-btn::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(105deg,transparent,#ffffff38,transparent);transition:transform .65s}
+.primary-btn:hover::after,.card-btn:hover::after{transform:translateX(120%)}
+.primary-btn:hover,.outline-btn:hover,.tiny-btn:hover{transform:translateY(-3px);box-shadow:0 12px 26px #355c431c}
+.primary-btn:active,.outline-btn:active,.card-btn:active,.tiny-btn:active{transform:translateY(0) scale(.98)}
+.project-card{transform:translateY(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+.project-card:hover{transform:translateY(-9px) scale(1.012);border-color:#cbdcc9;box-shadow:0 24px 55px #263b3417}
+.project-visual{overflow:hidden}
+.project-visual::after{content:"";position:absolute;inset:-40%;background:linear-gradient(110deg,transparent 42%,#ffffff55 50%,transparent 58%);transform:translateX(-65%) rotate(8deg);transition:transform .8s}
+.project-card:hover .project-visual::after{transform:translateX(65%) rotate(8deg)}
+.project-emoji{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+.project-card:hover .project-emoji{transform:translateY(-7px) rotate(-7deg) scale(1.12);filter:drop-shadow(0 15px 12px #344b3330)}
+.progress span,.mini-progress span{position:relative;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.progress span::after,.mini-progress span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:progressShimmer 2.8s linear infinite}
+.stats>div{transition:transform .25s,background .25s;border-radius:14px}
+.stats>div:hover{transform:translateY(-4px);background:#f8faf5}
+.stats strong{transition:color .25s}
+.stats>div:hover strong{color:#709276}
+.notice{animation:noticeIn .35s cubic-bezier(.2,.8,.2,1) both}
+.modal-backdrop{animation:fadeIn .2s ease both}
+.modal{animation:modalIn .32s cubic-bezier(.2,.8,.2,1) both}
+.step{transition:transform .3s}
+.step:hover{transform:translateY(-6px)}
+.step-icon{transition:transform .3s,background .3s,box-shadow .3s}
+.step:hover .step-icon{transform:rotate(-7deg) scale(1.08);background:#dcebdc;box-shadow:0 9px 22px #426d551b}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a7c5a5;outline-offset:3px}
+@keyframes heroGradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes ambientDrift{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(2%,1%,0) scale(1.06)}}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cardFloat{0%,100%{transform:translateY(0) rotate(1.5deg)}50%{transform:translateY(-12px) rotate(-.5deg)}}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes tagFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes coinFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-10px) rotate(12deg)}}
+@keyframes statusPulse{0%{box-shadow:0 0 0 0 #65a97980}70%{box-shadow:0 0 0 8px #65a97900}100%{box-shadow:0 0 0 0 #65a97900}}
+@keyframes scan{0%,55%{left:-30%}85%,100%{left:120%}}
+@keyframes progressShimmer{to{transform:translateX(150%)}}
+@keyframes noticeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.navlink::after{bottom:5px}.project-card:hover{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){
+ .hero,.hero::before,.hero-copy,.hero-card,.orbit-one,.orbit-two,.floating-tag,.floating-coin,.chainbar.live .chain-dot,.chainbar.live::after,.progress span::after,.mini-progress span::after{animation:none!important}
+ .project-card,.step,.primary-btn,.outline-btn,.card-btn,.tiny-btn{transition:none!important}
+}
