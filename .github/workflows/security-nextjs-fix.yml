@@ -18,7 +18,7 @@ jobs:
           ref: fix/nextjs-security-update
 
       - name: Set up Node.js
-        uses: actions/setup-node@1b3b2fca1d3c8b0f1b6a3f0a0b9f4a5c1d6f2e3a
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
           cache: npm
