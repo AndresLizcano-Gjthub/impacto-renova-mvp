@@ -6,7 +6,7 @@ export type Milestone = { title: string; amount: number; status: MilestoneStatus
 export type Donation = { id: string; alias: string; amount: number; tx: TxRef; at: string };
 export type Project = {
   id: string; orgId: string; title: string; description: string; category: string; emoji: string;
-  goal: number; milestones: Milestone[]; donations: Donation[];
+  goal: number; milestones: Milestone[]; donations: Donation[]; demo?: boolean;
   escrow?: { address: string; txs: TxRef[] };
 };
 export type ModuleKey = "marketing" | "proyectos" | "contabilidad";
@@ -28,7 +28,7 @@ export const STORAGE_KEY = "impacto-renova-v2";
 export const initialState = (): AppState => ({
   orgs: [
     { id: "o1", name: "Semillero Baila y Recicla", location: "Barranquilla, Atlántico", focus: "Danza comunitaria y reciclaje",
-      modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: true },
+      modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: false },
     { id: "o2", name: "Guardianes de la Ciénaga", location: "Puerto Colombia, Atlántico", focus: "Ecoturismo comunitario",
       modules: { marketing: true, proyectos: true, contabilidad: true }, sealRequested: true, sealed: true },
     { id: "o3", name: "Colectivo Manglar Vivo", location: "Tubará, Atlántico", focus: "Restauración de manglar",
@@ -39,7 +39,7 @@ export const initialState = (): AppState => ({
   projects: [
     { id: "p1", orgId: "o1", title: "Ritmo que recicla", emoji: "🥁", category: "Cultura y ambiente",
       description: "Un grupo de niñas y niños que bailan mientras recogen residuos necesita tambores y un equipo de sonido para seguir transformando su barrio.",
-      goal: 1000000, donations: [],
+      goal: 1000000, donations: [], demo: true,
       milestones: [
         { title: "Compra de tambores", amount: 500000, status: "Pendiente" },
         { title: "Equipo de sonido", amount: 250000, status: "Pendiente" },
@@ -47,7 +47,7 @@ export const initialState = (): AppState => ({
       ] },
     { id: "p2", orgId: "o2", title: "Senderos de la ciénaga", emoji: "🦜", category: "Turismo sostenible",
       description: "Señalización, binoculares y capacitación de guías locales para recorridos de avistamiento de aves que cuidan el humedal.",
-      goal: 1500000, donations: [],
+      goal: 1500000, donations: [], demo: true,
       milestones: [
         { title: "Señalización del sendero", amount: 600000, status: "Pendiente" },
         { title: "Binoculares y materiales", amount: 500000, status: "Pendiente" },
