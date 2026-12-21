@@ -9,8 +9,6 @@
 //  - Ningún dato personal va a la cadena.
 //
 // Si no hay red hacia Horizon (o CHAIN_MODE=sim) funciona en modo simulado y lo informa.
-import fs from "node:fs";
-import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { Asset, BASE_FEE, Horizon, Keypair, Memo, Networks, Operation, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
 
@@ -71,18 +69,14 @@ function explain(e: unknown): Error {
 let foundationKp: Keypair | null = null;
 export function foundation(): Keypair {
   if (foundationKp) return foundationKp;
-  if (process.env.FOUNDATION_SECRET) return (foundationKp = Keypair.fromSecret(process.env.FOUNDATION_SECRET));
-  const dir = path.join(process.cwd(), ".data");
-  const file = path.join(dir, "foundation.json");
+  const secret = process.env.FOUNDATION_SECRET;
+  if (!secret) throw new Error("Falta FOUNDATION_SECRET. Configura la clave de la fundación como variable secreta del servidor.");
   try {
-    const j = JSON.parse(fs.readFileSync(file, "utf8"));
-    foundationKp = Keypair.fromSecret(j.secret);
+    foundationKp = Keypair.fromSecret(secret);
+    return foundationKp;
   } catch {
-    foundationKp = Keypair.random();
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ secret: foundationKp.secret(), note: "Solo testnet" }), { mode: 0o600 });
+    throw new Error("FOUNDATION_SECRET no es una clave Stellar válida.");
   }
-  return foundationKp;
 }
 
 async function accountExists(pub: string) {
