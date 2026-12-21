@@ -202,10 +202,11 @@ export async function submitDonorPayment(signedXdr: string, donorAddress: string
   try { tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET) as Transaction; }
   catch { throw new Error("La transacción firmada no es un XDR válido de Stellar Testnet."); }
   if (tx.source !== donorAddress) throw new Error("La cuenta de origen no coincide con la billetera conectada.");
+  if (Number(tx.fee) > 10000) throw new Error("La comisión de la transacción supera el límite permitido.");
   if (tx.networkPassphrase !== Networks.TESTNET) throw new Error("La transacción no pertenece a Stellar Testnet.");
   if (tx.operations.length !== 1) throw new Error("La transacción contiene operaciones no permitidas.");
-  const op = tx.operations[0] as { type?: string; destination?: string; amount?: string; asset?: Asset };
-  if (op.type !== "payment" || op.destination !== escrowAddress || !op.asset?.isNative() || op.amount !== Number(amountXlm).toFixed(7)) {
+  const op = tx.operations[0] as { type?: string; source?: string; destination?: string; amount?: string; asset?: Asset };
+  if (op.type !== "payment" || (op.source && op.source !== donorAddress) || op.destination !== escrowAddress || !op.asset?.isNative() || op.amount !== Number(amountXlm).toFixed(7)) {
     throw new Error("La transacción no coincide con el aporte solicitado al escrow.");
   }
   const expectedMemo = `DON-${projectId}`.slice(0, 28);
