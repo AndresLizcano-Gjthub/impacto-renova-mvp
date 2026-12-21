@@ -197,7 +197,7 @@ export async function prepareDonorPayment(escrowAddress: string, amountXlm: stri
 
 /** Valida estrictamente y envía a Horizon una transacción firmada por la billetera del donante. */
 export async function submitDonorPayment(signedXdr: string, donorAddress: string, escrowAddress: string, amountXlm: string, projectId: string): Promise<string> {
-  if (!Keypair.isValidPublicKey(donorAddress) || !Keypair.isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
+  if (!isValidPublicKey(donorAddress) || !isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
   let tx: Transaction;
   try { tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET) as Transaction; }
   catch { throw new Error("La transacción firmada no es un XDR válido de Stellar Testnet."); }
