@@ -48,6 +48,8 @@ export async function getMode(): Promise<Mode> {
 }
 
 // ---------- utilidades ----------
+function isValidPublicKey(value: string): boolean { try { Keypair.fromPublicKey(value); return true; } catch { return false; } }
+
 export const copToXlm = (cop: number) => (cop / COP_PER_XLM).toFixed(7);
 const fakeHash = () => randomBytes(32).toString("hex");
 
@@ -180,7 +182,7 @@ export async function donate(escrowAddress: string, amountXlm: string, projectId
 
 /** Construye una transacción SIN firmar para que el donante la apruebe en Varial. */
 export async function prepareDonorPayment(escrowAddress: string, amountXlm: string, projectId: string, donorAddress: string): Promise<string> {
-  if (!Keypair.isValidPublicKey(donorAddress) || !Keypair.isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
+  if (!isValidPublicKey(donorAddress) || !isValidPublicKey(escrowAddress)) throw new Error("Dirección Stellar inválida.");
   const amount = Number(amountXlm);
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) throw new Error("Monto XLM inválido.");
   if (!(await accountExists(escrowAddress))) throw new Error("La cuenta escrow no existe en Stellar Testnet.");
