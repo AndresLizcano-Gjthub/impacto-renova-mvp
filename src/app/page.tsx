@@ -146,7 +146,7 @@ export default function Home() {
     patchProject(p.id, (x) => ({
       ...x, milestones: x.milestones.map((m, k) => k === i ? { ...m, status: "Evidencia enviada", rejectReason: undefined, evidence: { note: note.trim(), url: url.trim(), fileName: file?.name ?? "", hash, at: nowIso() } } : m),
     }));
-    ok("Evidencia enviada. Quedó registrada su huella digital (SHA-256) para la revisión de la fundación.");
+    ok("Huella SHA-256 calculada en este navegador y guardada en los datos locales de demostración. La liberación autorizada puede incluir esa huella en Stellar Testnet.");
   });
 
   const approve = (p: Project, i: number) => run("Liberando fondos desde el escrow…", async () => {
@@ -221,9 +221,9 @@ export default function Home() {
       </section>
 
       <section className="stats">
-        <div><span className="stat-label">PROYECTOS PUBLICADOS</span><strong>{state.projects.length.toString().padStart(2, "0")}</strong><small>Campañas con escrow</small></div>
-        <div><span className="stat-label">APORTADO AL ESCROW</span><strong>{money(totals.raised)}</strong><small>{money(totals.released)} liberados por hitos</small></div>
-        <div><span className="stat-label">ORGANIZACIONES CON SELLO RENOVA</span><strong>{totals.sealed}</strong><small>Sello emitido por la fundación</small></div>
+        <div><span className="stat-label">CASOS DE DEMOSTRACIÓN</span><strong>{state.projects.length.toString().padStart(2, "0")}</strong><small>Datos de ejemplo en este navegador</small></div>
+        <div><span className="stat-label">APORTES DE PRUEBA</span><strong>{money(totals.raised)}</strong><small>Equivalencia de demostración COP/XLM</small></div>
+        <div><span className="stat-label">SELLOS EN TESTNET</span><strong>{totals.sealed}</strong><small>Solo cuentan los emitidos en esta sesión</small></div>
       </section>
 
       {notice && <div className={`notice ${notice.kind}`}>{notice.kind === "ok" ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}<span>{notice.text}</span><button onClick={() => setNotice(null)} aria-label="Cerrar"><X size={16} /></button></div>}
@@ -318,7 +318,7 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
 
   return <Modal onClose={onClose} wide>
     <div className="modal-emoji">{p.emoji}</div><div className="eyebrow">{p.category}</div><h2>{p.title}</h2><p>{p.description}</p>
-    <div className="modal-org">{org.name} · {org.location} {org.sealed && <span><BadgeCheck size={14} /> Sello Renova{org.sealTx && <> · <TxLink tx={org.sealTx} /></>}</span>}</div>
+    <div className="modal-org">{org.name} · {org.location} {org.sealed ? <span><BadgeCheck size={14} /> Sello Renova en testnet{org.sealTx && <> · <TxLink tx={org.sealTx} /></>}</span> : <span className="status pending">Sello pendiente</span>}</div>
 
     <h4>Transparencia en tiempo real</h4>
     <div className="trans-grid">
@@ -355,7 +355,8 @@ function ProjectModal({ p, org, mode, onClose, onDonate, onCert, call }: {
       <label className="field-label">Nombre o alias para el certificado (opcional)</label>
       <input className="amount-input" value={alias} maxLength={30} onChange={(e) => setAlias(e.target.value)} placeholder="Donante anónimo" />
       {err && <div className="form-err">{err}</div>}
-      <button className="primary-btn full" onClick={go}>Aportar al escrow <ArrowRight size={17} /></button>
+      <button className="primary-btn full" disabled={!org.sealed} onClick={go}>Aportar al escrow <ArrowRight size={17} /></button>
+      {!org.sealed && <div className="form-err">La organización todavía no tiene el Sello Renova emitido en Stellar Testnet. No se aceptan aportes hasta completar ese paso.</div>}
       <div className="modal-disclaimer"><LockKeyhole size={14} /> Testnet: no se mueve dinero real. El servidor crea una billetera de prueba; COP es una equivalencia de demostración, no una transferencia en pesos. Tu alias no se escribe en la cadena.</div>
     </> : <div className="modal-disclaimer">La campaña ya alcanzó su meta. ¡Gracias!</div>}
   </Modal>;
