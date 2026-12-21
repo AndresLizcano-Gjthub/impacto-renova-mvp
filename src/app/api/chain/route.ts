@@ -60,12 +60,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, mode, ...(await chain.grantSeal(b.orgAddress)) });
       case "create-escrow":
         return NextResponse.json({ ok: true, mode, ...(await chain.createEscrow()) });
-      case "donate": {
-        const cop = Number(b.amountCop);
-        if (!isAddr(b.escrowAddress)) throw new Error("Escrow inválido.");
-        if (!Number.isSafeInteger(cop) || cop < chain.COP_PER_XLM || cop > 10000000) throw new Error(`El aporte mínimo es $${chain.COP_PER_XLM.toLocaleString("es-CO")} COP.`);
-        return NextResponse.json({ ok: true, mode, ...(await chain.donate(b.escrowAddress, chain.copToXlm(cop), String(b.projectId ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 20))) });
-      }
+      case "donate":
+        throw new Error("El pago custodial fue deshabilitado. Usa prepare-donation y submit-donation con firma Varial.");
       case "release": {
         const cop = Number(b.amountCop);
         if (!isAddr(b.escrowAddress) || !isAddr(b.orgAddress)) throw new Error("Direcciones inválidas.");
